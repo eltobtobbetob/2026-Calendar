@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="2027 Tracker">
+<meta name="theme-color" content="#080808">
+<title>2027 Day Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #080808; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; padding: 40px 16px 80px; }
+  #app { max-width: 660px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 48px; }
+  .title { font-size: clamp(52px, 15vw, 72px); font-weight: 800; letter-spacing: -4px; line-height: 1; color: #fff; }
+  .subtitle { font-size: 11px; font-weight: 600; color: #444; letter-spacing: 4px; text-transform: uppercase; margin-top: 6px; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 24px; }
+  .legend-pill { border-radius: 100px; padding: 5px 14px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; background: #161616; }
+  .legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 420px; margin-left: auto; margin-right: auto; }
+  .legend-pill { padding: 8px 2px; font-size: clamp(8px, 2.4vw, 10px); letter-spacing: 0.5px; text-align: center; white-space: nowrap; text-shadow: 0 0 8px currentColor; }
+  .glow-in { animation: glowIn 1s ease both; }
+  @keyframes glowIn {
+    0% { opacity: 0; transform: translateY(6px); }
+    55% { opacity: 1; transform: translateY(0) scale(1.08); box-shadow: 0 0 24px 5px currentColor; text-shadow: 0 0 14px currentColor; }
+  }
+  .progress-wrap { margin-top: 28px; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 11px; color: #444; font-weight: 600; margin-bottom: 6px; }
+  .progress-track { background: #161616; border-radius: 100px; height: 6px; overflow: hidden; border: 1px solid #222; }
+  .progress-bar { height: 100%; border-radius: 100px; background: linear-gradient(90deg, #8b00ff, #00bfff); box-shadow: 0 0 12px #8b00ff66; transition: width 0.4s ease; }
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 40px; }
+  .stat-box { border-radius: 16px; padding: 18px 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #111; }
+  .stat-num { font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-lbl { font-size: 8px; font-weight: 700; color: #444; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 8px; }
+  .dot-map { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 48px; }
+  .dot-map-dot { width: 8px; height: 8px; border-radius: 3px; transition: all 0.2s; }
+  .month-block { margin-bottom: 52px; }
+  .month-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .month-name { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+  .month-count { font-size: 11px; font-weight: 700; color: #333; }
+  .month-count span { color: #fff; }
+  .week-block { margin-bottom: 8px; border-radius: 16px; overflow: hidden; border: 1px solid #1a1a1a; }
+  .week-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #111; font-size: 10px; font-weight: 700; color: #333; letter-spacing: 2px; text-transform: uppercase; }
+  .week-badge { background: #161616; border: 1px solid #252525; padding: 2px 10px; border-radius: 100px; font-size: 10px; font-weight: 700; }
+  .days-grid { display: grid; gap: 1px; background: #0f0f0f; }
+  .day-cell { background: #111; padding: 12px 1px 10px; container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; min-height: 72px; transition: filter 0.15s, background 0.2s; user-select: none; -webkit-user-select: none; }
+  .day-cell:active { filter: brightness(1.4); }
+  .day-dow { font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+  .day-num { font-size: 17px; font-weight: 800; line-height: 1; }
+  .day-rating { display: block; width: 100%; height: 11px; font-size: min(8px, 2.2vw); font-weight: 800; }
+  .day-dot { width: 5px; height: 5px; border-radius: 50%; transition: all 0.2s; }
+  .summary-card { margin-top: 16px; background: #111; border: 1px solid #1e1e1e; border-radius: 16px; padding: 20px; }
+  .summary-title { font-size: 10px; font-weight: 700; color: #333; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .summary-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .summary-bar-track { width: 100%; height: 40px; background: #161616; border-radius: 8px; overflow: hidden; display: flex; align-items: flex-end; }
+  .summary-bar-fill { width: 100%; border-radius: 6px 6px 0 0; transition: height 0.4s ease; }
+  .summary-num { font-size: 16px; font-weight: 800; }
+  .summary-lbl { font-size: 7px; font-weight: 700; color: #333; letter-spacing: 0; text-transform: uppercase; }
+  .summary-grid { display: flex; flex-direction: column; gap: 10px; }
+  .summary-col { display: grid; grid-template-columns: 76px 1fr 24px; align-items: center; gap: 10px; }
+  .summary-bar-track { width: 100%; height: 8px; border-radius: 100px; display: block; }
+  .summary-bar-fill { height: 100%; border-radius: 100px; transition: width 0.4s ease; }
+  .summary-num { font-size: 13px; text-align: right; }
+  .summary-lbl { font-size: 9px; color: #777; }
+  /* symmetrical top section: one width, one gap */
+  body { overflow-x: hidden; }
+  .header { margin-bottom: 24px; }
+  .subtitle { padding-left: 4px; }
+  .legend { max-width: none; gap: 10px; }
+  .legend-pill { padding: 10px 2px; }
+  .progress-wrap { margin-top: 24px; }
+  .stats-row { gap: 10px; margin-bottom: 24px; }
+  .stat-box { height: 82px; padding: 0; }
+  .stat-lbl { color: #888; letter-spacing: 1px; padding-left: 1px; }
+  .dot-map { display: grid; grid-template-columns: repeat(auto-fill, 8px); justify-content: center; gap: 4px; }
+  .fill-in { animation: fillIn 1.8s ease-out 0.3s both; }
+  @keyframes fillIn { from { width: 0; } }
+  .pop { animation: pop 0.35s ease; }
+  @keyframes pop { 40% { filter: brightness(1.9); } }
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.shown { opacity: 1; transform: none; }
+  .wave { animation: wave 0.4s ease both; }
+  @keyframes wave { 0% { opacity: 0; transform: scale(0); } 70% { transform: scale(1.5); } }
+  .title-in { animation: titleIn 1.4s ease both; }
+  @keyframes titleIn {
+    0% { opacity: 0; transform: scale(0.85); }
+    55% { opacity: 1; transform: scale(1.04); text-shadow: 0 0 32px #fff, 0 0 60px #8b00ff; }
+  }
+  #menu { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #333; background: #161616; color: #fff; font-size: 24px; font-weight: 700; cursor: pointer; z-index: 11; }
+  .backup { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 16px; width: 200px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #111; border: 1px solid #333; border-radius: 20px; box-shadow: 0 8px 30px #000c; z-index: 11; }
+  .backup { transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s; }
+  .backup[hidden] { display: flex; opacity: 0; visibility: hidden; transform: translateY(-6px); }
+  .backup button, #today { background: #161616; color: #fff; border: 1px solid #333; border-radius: 100px; padding: 12px; font: 700 12px inherit; font-family: inherit; cursor: pointer; }
+  #backup-note:empty { display: none; }
+  #backup-note { text-align: center; color: #888; font-size: 12px; }
+  #today { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 12px 20px; font-size: 13px; z-index: 10; box-shadow: 0 0 14px #8b00ff88; }
+  .day-cell.today { box-shadow: inset 0 0 0 2px #fff; }
+  .day-cell { position: relative; -webkit-touch-callout: none; }
+  .day-cell.noted::after { content: "✎"; position: absolute; top: 2px; right: 4px; font-size: 10px; color: #fff; }
+  #note-box { position: fixed; inset: 0; z-index: 30; background: #000c; display: flex; align-items: flex-start; justify-content: center; padding: 15vh 16px 16px; }
+  #note-box[hidden] { display: none; }
+  .note-card { width: 100%; max-width: 420px; background: #111; border: 1px solid #333; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  #note-title { font-weight: 800; font-size: 16px; }
+  #note-text { background: #080808; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; min-height: 120px; font: inherit; font-size: 16px; resize: vertical; }
+  .note-card div { display: flex; gap: 10px; }
+  .note-card button { flex: 1; background: #161616; color: #fff; border: 1px solid #333; border-radius: 100px; padding: 12px; font: inherit; font-weight: 700; }
+  .summary-total { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1e1e1e; display: flex; justify-content: space-between; align-items: center; }
+  .summary-total-lbl { font-size: 10px; font-weight: 700; color: #333; letter-spacing: 1px; text-transform: uppercase; }
+  .summary-total-val { font-size: 13px; font-weight: 800; color: #fff; }
+  .summary-total-val span { color: #333; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<button type="button" id="menu" aria-label="Backup menu" aria-expanded="false">⋮</button>
+<div class="backup" hidden>
+  <button type="button" id="save-backup">Save backup</button>
+  <button type="button" id="load-backup">Restore backup</button>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
+  <p id="backup-note" aria-live="polite"></p>
+</div>
+<button type="button" id="today">Today</button>
+<div id="note-box" hidden>
+  <div class="note-card">
+    <label id="note-title" for="note-text"></label>
+    <textarea id="note-text" maxlength="500" placeholder="Why did you rate it this way?"></textarea>
+    <div><button type="button" id="note-cancel">Cancel</button><button type="button" id="note-save">Save</button></div>
+  </div>
+</div>
+<script>
+// Mon=0, Tue=1, Wed=2, Thu=3, Fri=4, Sat=5, Sun=6
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+  .map((name, i) => ({
+    name,
+    days: new Date(2027, i + 1, 0).getDate(),
+    startDay: (new Date(2027, i, 1).getDay() + 6) % 7,
+  }));
+const DAY_NAMES = ["MON","TUE","WED","THU","FRI","SAT","SUN"];
+const RATINGS = ["","PERFECT","STELLAR","GOOD","DECENT","OKAY","DULL","POOR","BAD","ABYSMAL"];
+const COLORS = {
+  dot:  ["#222","#ffffff","#8b00ff","#39ff14","#00ffff","#0000ff","#ffff00","#ff8c00","#ff2400","#858c97"],
+  bg:   ["#111","#2a2a2a","#1a003a","#0a1f00","#001f1f","#00003d","#1f1d00","#1f1100","#1f0400","#2b2e35"],
+  glow: ["none","0 0 18px #ffffffaa","0 0 18px #8b00ffaa","0 0 18px #39ff14aa","0 0 18px #00ffffaa","0 0 18px #0000ffaa","0 0 18px #ffff00aa","0 0 18px #ff8c00aa","0 0 18px #ff2400aa","0 0 18px #858c97aa"],
+};
+
+const ALL_DAYS = [];
+for (let mi = 0; mi < MONTHS.length; mi++)
+  for (let d = 1; d <= MONTHS[mi].days; d++)
+    ALL_DAYS.push({ month: mi, day: d });
+
+let state = JSON.parse(localStorage.getItem('dt2027') || '{}');
+const save = () => localStorage.setItem('dt2027', JSON.stringify(state));
+const key  = (mi, d) => `${mi}-${d}`;
+const getS = (mi, d) => state[key(mi, d)] || 0;
+
+let tapped = null; // the day that was just tapped, so only it pops
+
+// otherworldly drift: breathy noise and wavering, gliding tones with an echo, pitched lower for worse ratings
+let audio, hiss;
+function ping(rating) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    if (!hiss) {
+      hiss = audio.createBuffer(1, audio.sampleRate * 1.5, audio.sampleRate);
+      const data = hiss.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const notes = [196, 1047, 880, 784, 659, 587, 523, 440, 349, 262];
+    const f = notes[rating], t = audio.currentTime;
+    const play = (source, peak, attack, out) => {
+      const vol = audio.createGain();
+      vol.gain.setValueAtTime(0.0001, t);
+      vol.gain.exponentialRampToValueAtTime(peak, t + attack);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+      (out || source).connect(vol).connect(audio.destination);
+      // fading echoes give it a sense of space
+      const echo = audio.createDelay(), back = audio.createGain();
+      echo.delayTime.value = 0.23;
+      back.gain.value = 0.45;
+      vol.connect(echo).connect(back).connect(echo);
+      back.connect(audio.destination);
+      setTimeout(() => back.disconnect(), 3500);
+      source.start(t);
+      source.stop(t + 1.4);
+    };
+    // the wind
+    const wind = audio.createBufferSource(), band = audio.createBiquadFilter();
+    wind.buffer = hiss;
+    band.type = 'bandpass';
+    band.Q.value = 12;
+    band.frequency.setValueAtTime(f * 0.8, t);
+    band.frequency.exponentialRampToValueAtTime(f * 1.25, t + 0.5);
+    band.frequency.exponentialRampToValueAtTime(f, t + 1.3);
+    wind.connect(band);
+    play(wind, 0.6, 0.5, band);
+    // the voices: they swell in slowly, slide up to the note and waver
+    [1, 1.012, 2.76].forEach((m, i) => {
+      const osc = audio.createOscillator(), wobble = audio.createOscillator(), depth = audio.createGain();
+      osc.frequency.setValueAtTime(f * m * 0.9, t);
+      osc.frequency.exponentialRampToValueAtTime(f * m, t + 0.7);
+      wobble.frequency.value = 5 + i;
+      depth.gain.value = f * m * 0.012;
+      wobble.connect(depth).connect(osc.frequency);
+      wobble.start(t);
+      wobble.stop(t + 1.4);
+      play(osc, i < 2 ? 0.035 : 0.008, 0.55);
+    });
+  } catch (e) {} // no sound support: rating still works
+}
+
+function cycle(mi, d) {
+  tapped = key(mi, d);
+  const k = key(mi, d);
+  const next = ((state[k] || 0) + 1) % RATINGS.length;
+  if (next === 0) delete state[k]; else state[k] = next;
+  ping(next);
+  save();
+  render();
+}
+
+function getWeeks(mi) {
+  const { days, startDay } = MONTHS[mi];
+  const weeks = []; let week = [], dow = startDay;
+  for (let d = 1; d <= days; d++) {
+    week.push({ day: d, dow });
+    dow = (dow + 1) % 7;
+    // week ends after Sunday (index 6)
+    if (dow === 0 || d === days) { weeks.push(week); week = []; }
+  }
+  return weeks;
+}
+
+function weekNumStart(mi) {
+  let w = 1;
+  for (let i = 0; i < mi; i++) w += getWeeks(i).length;
+  return w;
+}
+
+function el(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k, v]) => {
+    if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k === 'className') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else e.setAttribute(k, v);
+  });
+  children.flat().forEach(c => c != null && e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return e;
+}
+
+let intro = true; // play the glow only when the page opens
+
+// Rating word under each date
+function ratingLabel(s) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'day-rating');
+  if (!s) return svg;
+  const t = document.createElementNS(NS, 'text');
+  const attrs = { x: '50%', y: '9', 'text-anchor': 'middle', fill: COLORS.dot[s] };
+  Object.entries(attrs).forEach(([k, v]) => t.setAttribute(k, v));
+  t.textContent = RATINGS[s];
+  svg.appendChild(t);
+  return svg;
+}
+
+const isToday = (mi, d) => { const n = new Date(); return n.getFullYear() === 2027 && n.getMonth() === mi && n.getDate() === d; };
+
+let notes = {};
+try { notes = JSON.parse(localStorage.getItem('dt2027notes') || '{}'); } catch (e) {}
+const saveNotes = () => localStorage.setItem('dt2027notes', JSON.stringify(notes));
+
+// hold a day to write about it; a quick tap still rates it
+let holdTimer, held = false, noteKey;
+function holdable(cell, mi, d) {
+  let x, y;
+  const stop = () => clearTimeout(holdTimer);
+  cell.addEventListener('pointerdown', e => {
+    held = false; x = e.clientX; y = e.clientY; stop();
+    holdTimer = setTimeout(() => { held = true; openNote(mi, d); }, 500);
+  });
+  cell.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cell.addEventListener(n, stop));
+  cell.addEventListener('contextmenu', e => e.preventDefault());
+  if (notes[key(mi, d)]) cell.classList.add('noted');
+}
+function openNote(mi, d) {
+  noteKey = key(mi, d);
+  document.getElementById('note-title').textContent = `${d} ${MONTHS[mi].name}`;
+  document.getElementById('note-text').value = notes[noteKey] || '';
+  document.getElementById('note-box').hidden = false;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  const counts = Array(RATINGS.length).fill(0);
+  let totalRated = 0;
+  ALL_DAYS.forEach(({ month, day }) => {
+    const s = getS(month, day);
+    if (s > 0) { counts[s]++; totalRated++; }
+  });
+  const pct = (totalRated / 365 * 100).toFixed(1);
+
+  const header = el('div', { className: 'header' },
+    el('div', { className: intro ? 'title title-in' : 'title' }, '2027'),
+    el('div', { className: 'subtitle' }, 'Day Tracker'),
+    el('div', { className: 'progress-wrap' },
+      el('div', { className: 'progress-meta' },
+        el('span', null, `${totalRated} days rated`),
+        el('span', null, `${pct}%`)
+      ),
+      el('div', { className: 'progress-track' },
+        el('div', { className: intro ? 'progress-bar fill-in' : 'progress-bar', style: { width: pct + '%' } })
+      )
+    )
+  );
+  app.appendChild(header);
+
+  const statsRow = el('div', { className: 'stats-row' },
+    ...RATINGS.slice(1).map((r, i) => el('div', {
+      className: intro ? 'stat-box glow-in' : 'stat-box',
+      style: { animationDelay: `${i * 0.12}s`, color: COLORS.dot[i+1], border: `1px solid ${COLORS.dot[i+1]}33`, boxShadow: `inset 0 1px 0 ${COLORS.dot[i+1]}22` }
+    },
+      el('div', { className: 'stat-num', style: { color: COLORS.dot[i+1], textShadow: COLORS.glow[i+1] } }, String(counts[i+1])),
+      el('div', { className: 'stat-lbl' }, r)
+    ))
+  );
+  app.appendChild(statsRow);
+
+  const dotMap = el('div', { className: 'dot-map' },
+    ...ALL_DAYS.map(({ month, day }, i) => {
+      const s = getS(month, day);
+      return el('div', { className: intro && s > 0 ? 'dot-map-dot wave' : 'dot-map-dot', style: {
+        animationDelay: `${i * 4}ms`,
+        background: COLORS.dot[s],
+        boxShadow: s > 0 ? COLORS.glow[s].replace('18px','5px') : 'none'
+      }});
+    })
+  );
+  app.appendChild(dotMap);
+
+  for (let mi = 0; mi < MONTHS.length; mi++) {
+    const m = MONTHS[mi];
+    const weeks = getWeeks(mi);
+    const monthCounts = Array(RATINGS.length).fill(0);
+    weeks.flat().forEach(({ day }) => { const s = getS(mi, day); if (s > 0) monthCounts[s]++; });
+    const monthRated = monthCounts.slice(1).reduce((a,b) => a+b, 0);
+    let wNum = weekNumStart(mi);
+
+    const monthEl = el('div', { className: 'month-block' },
+      el('div', { className: 'month-header' },
+        el('div', { className: 'month-name' }, m.name),
+        el('div', { className: 'month-count' }, el('span', null, String(monthRated)), ` / ${m.days}`)
+      )
+    );
+
+    weeks.forEach((week, wi) => {
+      const weekRated = week.filter(({day}) => getS(mi,day) > 0).length;
+      const wn = wNum + wi;
+
+      const weekEl = el('div', { className: 'week-block' },
+        el('div', { className: 'week-header' },
+          el('span', null, `Week ${wn}`),
+          el('span', { className: 'week-badge', style: { color: weekRated > 0 ? '#fff' : '#333' } }, `${weekRated} / ${week.length}`)
+        )
+      );
+
+      const grid = el('div', { className: 'days-grid', style: { gridTemplateColumns: `repeat(${week.length}, minmax(0, 1fr))` } });
+      week.forEach(({ day, dow }) => {
+        const s = getS(mi, day);
+        const cell = el('div', {
+          className: tapped === key(mi, day) ? 'day-cell pop' : 'day-cell',
+          style: { background: COLORS.bg[s] },
+          onClick: () => { if (held) { held = false; return; } cycle(mi, day); }
+        },
+          el('div', { className: 'day-dow', style: { color: s > 0 ? (COLORS.dot[s] === '#0000ff' ? '#0000ff' : COLORS.dot[s] + '88') : '#2a2a2a', textShadow: COLORS.dot[s] === '#000000' ? COLORS.glow[s] : 'none' } }, DAY_NAMES[dow]),
+          el('div', { className: 'day-num', style: { color: s > 0 ? COLORS.dot[s] : '#333', textShadow: s > 0 ? COLORS.glow[s] : 'none' } }, String(day).padStart(2,'0')),
+          ratingLabel(s),
+          el('div', { className: 'day-dot', style: {
+            background: s > 0 ? COLORS.dot[s] : '#222',
+            boxShadow: s > 0 ? COLORS.glow[s] : 'none',
+            transform: s > 0 ? 'scale(1.6)' : 'scale(1)'
+          }})
+        );
+        if (isToday(mi, day)) cell.classList.add('today');
+        holdable(cell, mi, day);
+        grid.appendChild(cell);
+      });
+
+      weekEl.appendChild(grid);
+      monthEl.appendChild(weekEl);
+    });
+
+    const summaryGrid = el('div', { className: 'summary-grid' },
+      ...RATINGS.slice(1).map((r, i) => {
+        const cnt = monthCounts[i+1];
+        const barPct = cnt / m.days * 100;
+        return el('div', { className: 'summary-col' },
+          el('div', { className: 'summary-lbl' }, r),
+          el('div', { className: 'summary-bar-track' },
+            el('div', { className: 'summary-bar-fill', style: {
+              width: (cnt > 0 ? Math.max(barPct, 4) : 0) + '%',
+              background: COLORS.dot[i+1],
+              boxShadow: cnt > 0 ? COLORS.glow[i+1].replace('18px','8px') : 'none'
+            }})
+          ),
+          el('div', { className: 'summary-num', style: { color: cnt > 0 ? COLORS.dot[i+1] : '#444' } }, String(cnt))
+        );
+      })
+    );
+
+    const summary = el('div', { className: 'summary-card' },
+      el('div', { className: 'summary-title' }, `${m.name} Summary`),
+      summaryGrid,
+      el('div', { className: 'summary-total' },
+        el('span', { className: 'summary-total-lbl' }, 'Total rated'),
+        el('div', { className: 'summary-total-val' }, String(monthRated), el('span', null, ` / ${m.days} days`))
+      )
+    );
+
+    monthEl.appendChild(summary);
+    app.appendChild(monthEl);
+  }
+}
+
+render();
+intro = false;
+
+document.getElementById('today').addEventListener('click', () => {
+  const cell = document.querySelector('.day-cell.today');
+  const target = cell || document.querySelector('.month-block');
+  target.closest('.month-block').classList.add('shown');
+  target.scrollIntoView({ behavior: 'smooth', block: cell ? 'center' : 'start' });
+});
+
+const closeNote = () => { document.getElementById('note-box').hidden = true; };
+document.getElementById('note-cancel').addEventListener('click', closeNote);
+document.getElementById('note-save').addEventListener('click', () => {
+  const text = document.getElementById('note-text').value.trim();
+  if (text) notes[noteKey] = text; else delete notes[noteKey];
+  saveNotes();
+  closeNote();
+  render();
+});
+
+const note = text => { document.getElementById('backup-note').textContent = text; };
+document.getElementById('save-backup').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({ ratings: state, notes })], { type: 'application/json' }));
+  link.download = 'day-tracker-2027-backup.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  note('Backup saved to your downloads.');
+});
+const menu = document.getElementById('menu');
+const panel = document.querySelector('.backup');
+const showMenu = open => { panel.hidden = !open; menu.setAttribute('aria-expanded', open); };
+menu.addEventListener('click', () => showMenu(panel.hidden));
+// tapping anywhere else closes it
+document.addEventListener('click', e => { if (!panel.contains(e.target) && e.target !== menu) showMenu(false); });
+const picker = document.getElementById('backup-file');
+document.getElementById('load-backup').addEventListener('click', () => picker.click());
+picker.addEventListener('change', async () => {
+  try {
+    const data = JSON.parse(await picker.files[0].text());
+    const isDay = k => ALL_DAYS.some(a => key(a.month, a.day) === k);
+    const written = Object.entries(data.notes || {}).filter(([k, v]) => isDay(k) && typeof v === 'string' && v);
+    const good = Object.entries(data.ratings || data).filter(([k, v]) => {
+      const [m, d] = k.split('-').map(Number);
+      return ALL_DAYS.some(a => a.month === m && a.day === d) && Number.isInteger(v) && v > 0 && v < RATINGS.length;
+    });
+    if (!good.length && !written.length) throw new Error('empty');
+    Object.assign(notes, Object.fromEntries(written));
+    saveNotes();
+    Object.assign(state, Object.fromEntries(good));
+    save();
+    render();
+    note(`Restored ${good.length} days.`);
+  } catch (e) {
+    note('That file is not a tracker backup.');
+  }
+  picker.value = '';
+});
+
+// numbers count up when the page opens
+document.querySelectorAll('.stat-num').forEach((n, i) => {
+  const end = Number(n.textContent), from = performance.now() + i * 120; // start as its box appears
+  const step = now => {
+    if (!n.isConnected) return;
+    const t = Math.max(0, Math.min((now - from) / 900, 1));
+    n.textContent = Math.round(end * t);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  if (end) { n.textContent = 0; requestAnimationFrame(step); }
+});
+
+// months slide up as you scroll to them
+if ('IntersectionObserver' in window) {
+  const seen = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('shown'); seen.unobserve(e.target); }
+  }));
+  document.querySelectorAll('.month-block').forEach(m => { m.classList.add('reveal'); seen.observe(m); });
+}
+</script>
+</body>
+</html>
